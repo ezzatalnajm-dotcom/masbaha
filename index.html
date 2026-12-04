@@ -410,8 +410,8 @@ function msEvents(now){const out=[],end=now+14*864e5,d0=new Date(now);
  const add=(t,e,ti,b,g)=>{if(t>now+20000&&t<end)out.push({t:Math.round(t),e:Math.round(e),ti,b,g})};
  for(let k=0;k<=14;k++){const y=d0.getFullYear(),m=d0.getMonth(),d=d0.getDate()+k,dow=new Date(y,m,d).getDay(),at=(hm,dd)=>{const q=String(hm).split(':').map(Number);return new Date(y,m,d+(dd||0),q[0]||0,q[1]||0).getTime()};
   if(msOn('az')){add(at(msTm('az1')),at('12:00'),'أذكار الصباح','حان وقت أذكار الصباح، افتح «مسبحة»','ms-az1');add(at(msTm('az2')),at('23:59'),'أذكار المساء','حان وقت أذكار المساء، افتح «مسبحة»','ms-az2')}
-  if(msOn('kh')&&dow===4)add(at(msTm('kh')),at('05:00',1),'ليلة الجمعة، أكثِر من الصلاة على النبي ﷺ','اللهم صل وسلم على سيدنا محمد، افتح «مسبحة»','ms-kh');
-  if(msOn('kf')&&dow===5)add(at(msTm('kf')),at('13:00'),'سورة الكهف','اقرأ سورة الكهف يوم الجمعة، افتح «مسبحة»','ms-kf')}
+  if(false&&dow===4)add(at(msTm('kh')),at('05:00',1),'ليلة الجمعة، أكثِر من الصلاة على النبي ﷺ','اللهم صل وسلم على سيدنا محمد، افتح «مسبحة»','ms-kh');
+  if(false&&dow===5)add(at(msTm('kf')),at('13:00'),'سورة الكهف','اقرأ سورة الكهف يوم الجمعة، افتح «مسبحة»','ms-kf')}
  return out.sort((a,b)=>a.t-b.t).slice(0,450)}
 let msBusy=false,msT=null;
 async function msSync(){if(msBusy||!MS.on||!msSup()||Notification.permission!=='granted')return;msBusy=true;
@@ -430,13 +430,13 @@ function msCheck(){if(!MS.on)return;const now=Date.now(),vis=!document.hidden;
  msAllDay(now).forEach(x=>{if(now<x.t||now>x.e||MS.fired[x.g+'@'+x.t])return;MS.fired[x.g+'@'+x.t]=1;msSave();if(vis)toast('🔔 '+x.ti+' — '+x.b,5000);else if(window.Notification&&Notification.permission==='granted')msNotify(x.ti,x.b,x.g)})}
 function msAllDay(now){const o=[],d0=new Date(now);for(let k=-1;k<=0;k++){const y=d0.getFullYear(),m=d0.getMonth(),d=d0.getDate()+k,dow=new Date(y,m,d).getDay(),at=(hm,dd)=>{const q=String(hm).split(':').map(Number);return new Date(y,m,d+(dd||0),q[0]||0,q[1]||0).getTime()};
  if(msOn('az')){o.push({t:at(msTm('az1')),e:at('12:00'),ti:'أذكار الصباح',b:'حان وقت أذكار الصباح، افتح «مسبحة»',g:'ms-az1'});o.push({t:at(msTm('az2')),e:at('23:59'),ti:'أذكار المساء',b:'حان وقت أذكار المساء، افتح «مسبحة»',g:'ms-az2'})}
- if(msOn('kh')&&dow===4)o.push({t:at(msTm('kh')),e:at('05:00',1),ti:'ليلة الجمعة، أكثِر من الصلاة على النبي ﷺ',b:'اللهم صل وسلم على سيدنا محمد، افتح «مسبحة»',g:'ms-kh'});
- if(msOn('kf')&&dow===5)o.push({t:at(msTm('kf')),e:at('13:00'),ti:'سورة الكهف',b:'اقرأ سورة الكهف يوم الجمعة، افتح «مسبحة»',g:'ms-kf'})}return o}
+ if(false&&dow===4)o.push({t:at(msTm('kh')),e:at('05:00',1),ti:'ليلة الجمعة، أكثِر من الصلاة على النبي ﷺ',b:'اللهم صل وسلم على سيدنا محمد، افتح «مسبحة»',g:'ms-kh'});
+ if(false&&dow===5)o.push({t:at(msTm('kf')),e:at('13:00'),ti:'سورة الكهف',b:'اقرأ سورة الكهف يوم الجمعة، افتح «مسبحة»',g:'ms-kf'})}return o}
 async function msEnable(){if(!window.Notification){toast('هذا المتصفح لا يدعم الإشعارات');return false}
  let p=Notification.permission;if(p==='default')p=await Notification.requestPermission();
  if(p!=='granted'){toast('لم يُسمح بالإشعارات. فعّلها من إعدادات المتصفح للموقع');return false}
  MS.on=1;msSave();msSoon(500);return true}
-const msRows=[['az','🤲','أذكار الصباح والمساء','مرة صباحًا ومرة مساءً'],['kh','🌟','ليلة الجمعة','الصلاة على النبي ﷺ مساء الخميس'],['kf','📖','سورة الكهف','يوم الجمعة']];
+const msRows=[['az','🤲','أذكار الصباح والمساء','مرة صباحًا ومرة مساءً']];
 function msSheet(){const tm=(k,l)=>`<label>${l} <input type="time" value="${msTm(k)}" onchange="msTime('${k}',this.value)"></label> `,
  ex={az:tm('az1','صباحًا')+tm('az2','مساءً'),kh:tm('kh','الساعة'),kf:tm('kf','الساعة')};
  const rows=msRows.map(([k,ic,nm,d])=>`<div class="nmr"><label><input type="checkbox" ${msOn(k)?'checked':''} onchange="msSet('${k}',this.checked)"> <b>${ic} ${nm}</b></label><small>${d}</small>${ex[k]}</div>`).join('');

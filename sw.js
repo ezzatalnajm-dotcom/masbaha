@@ -1,5 +1,5 @@
 // مسبحة: عمل بلا إنترنت + إشعارات فورية من الخلفية
-const V = 'ms-v1';
+const V = 'ms-v2';
 const ROOT = self.registration.scope;
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll([ROOT, 'manifest.json', 'icon-192.png', 'icon-512.png'].map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
