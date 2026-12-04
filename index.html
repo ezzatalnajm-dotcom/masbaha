@@ -389,19 +389,33 @@ function awRecStop(){if(AWREC&&AWREC.mr&&AWREC.mr.state!=='inactive'){try{AWREC.
 function awSpd(v){AW.spd=v;try{localStorage.setItem('aw_spd',String(v))}catch(e){}if(AWPL&&AWPL.a){try{AWPL.a.playbackRate=v}catch(e){}}awPaint()}
 var AWHL=null;async function awAll(){const L=awItems().filter(awDue);let miss=null;for(const q of L){if(AWSG==='d'&&!AWDEFR[q.id])continue;if(!AW.rec[q.id]){miss=q;break}try{const r=await awRecGet(q.id);if(!awRecBlob(r)){miss=q;awRecDel(q.id);delete AW.rec[q.id];awPaint();break}}catch(e){miss=q;break}}if(miss){AWHL=miss.id;awPaint();awRmShow();toast('سجّل الصوت من الزر 🎙️ أمام: «'+miss.t+'»',4500);setTimeout(()=>{const r=document.querySelector('#awrmls .awrmr[data-id="'+miss.id+'"]');const b=r&&r.querySelector('.awrr');(b||r)&&(b||r).scrollIntoView({behavior:'smooth',block:'center'})},150);setTimeout(()=>{if(AWHL===miss.id){AWHL=null;awPaint()}},6000);return}const inc=L.filter(q=>awV(q)<q.n),pl=AWSG==='d'?inc.filter(q=>AWDEFR[q.id]):inc,ids=pl.map(q=>q.id);if(!ids.length){if(inc.length){toast('لا يوجد تسجيل افتراضي للأذكار المتبقية');return}const nl=AWSG==='d'?L.filter(q=>AWDEFR[q.id]):L;if(!nl.length){toast('لا توجد تسجيلات افتراضية');return}toast('جولة جديدة من أول ذكر');awRun(nl.map(q=>q.id),2);return}awRun(ids,1)}
 function AWItemsById(id){return awItems().find(q=>q.id===id)}
-async function awRun(ids,all){if(!ids.length||!ids[0])return;if(AWPL)awPlayStop();awDay();const P={id:null,a:null,u:null,loop:1,all:all?1:0,rnd:all===2?1:0,rc:{}};let si=0;AWPL=P;
+var AWSIL={};
+function awSilUrl(ms){if(AWSIL[ms])return AWSIL[ms];const sr=8000,n=Math.round(sr*ms/1000),b=new ArrayBuffer(44+n*2),v=new DataView(b);const W=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};W(0,'RIFF');v.setUint32(4,36+n*2,true);W(8,'WAVE');W(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);W(36,'data');v.setUint32(40,n*2,true);return AWSIL[ms]=URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+function awMsSet(P,id){try{if(!('mediaSession'in navigator))return;const y=AWItemsById(id);navigator.mediaSession.metadata=new MediaMetadata({title:y?(y.t||'ذكر'):'ذكر',artist:'مسبحة',album:'تشغيل الأذكار بالصوت'});navigator.mediaSession.playbackState='playing';if(!P.ms){P.ms=1;const h=(n,f)=>{try{navigator.mediaSession.setActionHandler(n,f)}catch(e){}};h('play',()=>{if(AWPL===P){P.hold=0;try{const q=P.a.play();if(q&&q.catch)q.catch(()=>{})}catch(e){}try{navigator.mediaSession.playbackState='playing'}catch(e){}}});h('pause',()=>{if(AWPL===P){P.hold=1;try{P.a.pause()}catch(e){}try{navigator.mediaSession.playbackState='paused'}catch(e){}}});h('stop',()=>{if(AWPL===P)awPlayStop()})}}catch(e){}}
+function awMsClear(){try{if(!('mediaSession'in navigator))return;navigator.mediaSession.metadata=null;navigator.mediaSession.playbackState='none';['play','pause','stop'].forEach(n=>{try{navigator.mediaSession.setActionHandler(n,null)}catch(e){}})}catch(e){}}
+async function awRun(ids,all){if(!ids.length||!ids[0])return;if(AWPL)awPlayStop();awDay();const P={id:null,a:null,u:null,cu:null,loop:1,all:all?1:0,rnd:all===2?1:0,rc:{},nb:null,mode:'c',after:null,hold:0,ms:0};let si=0;AWPL=P;
  const fin=()=>{if(AWPL===P)awPlayStop()};
+ /* عنصر صوت واحد طوال التشغيل، والانتقال كله من حدث ended بلا مؤقتات، كي لا يوقفه المتصفح في الخلفية */
+ const a=new Audio();a.preload='auto';P.a=a;
+ const rate=()=>{try{a.defaultPlaybackRate=AW.spd||1;a.playbackRate=AW.spd||1}catch(e){}};
+ const go=url=>{a.src=url;rate();const q=a.play();if(q&&q.catch)q.catch(()=>fin())};
+ const gap=(ms,fn)=>{P.mode='s';P.after=fn;try{go(awSilUrl(ms))}catch(e){fin()}};
+ const clip=()=>{P.mode='c';try{go(P.cu)}catch(e){fin()}};
+ const pre=async()=>{if(si<ids.length){const nid=ids[si];try{const r=await awRecPlay(nid);const bl=awRecBlob(r);P.nb={id:nid,bl}}catch(e){P.nb=null}}};
+ a.addEventListener('playing',rate);
+ a.onerror=()=>{if(AWPL!==P)return;fin();toast('تعذّر تشغيل التسجيل')};
+ a.onended=()=>{if(AWPL!==P)return;if(P.mode==='s'){const f=P.after;P.after=null;if(f)f();return}
+  const id=P.id;awInc(1,id);if(AWPL!==P)return;const z=AWItemsById(id);
+  if(!z||(P.rnd?(P.rc[id]=(P.rc[id]||0)+1)>=z.n:(awV(z)>=z.n&&!(awRp(awKey(z))!==null&&awRp(awKey(z))<z.n)))){si++;if(si>=ids.length)return fin();pre();gap(450,start);return}
+  gap(120,clip)};
  const start=async()=>{if(AWPL!==P)return;const id=ids[si],y=AWItemsById(id);if(!y||(all&&(P.rnd?(P.rc[id]||0)>=y.n:awV(y)>=y.n))){si++;return si<ids.length?start():fin()}
   if(!all&&awV(y)>=y.n){const k=awKey(y);if(awRp(k)===null||awRp(k)>=y.n){AW.rp=AW.rp||{};AW.rp[k]=0;awSave();awPaint()}}
-  try{const r=await awRecPlay(id);if(AWPL!==P)return;const bl=awRecBlob(r);if(!bl&&AWSG==='d'&&!AWDEFR[id]){if(ids.length<2){toast('لا يوجد تسجيل افتراضي لهذا الذكر',3500);return fin()}si++;return si<ids.length?start():fin()}if(!bl){awRecDel(id);if(AW.rec[id]){delete AW.rec[id];awPaint()}if(ids.length<2){toast('لا يوجد تسجيل لهذا الذكر، سجّله من زر 🎙️ في بطاقته',4000);return fin()}si++;return si<ids.length?start():fin()}
-   try{P.a&&P.a.pause()}catch(e){}try{P.u&&URL.revokeObjectURL(P.u)}catch(e){}
-   const u=URL.createObjectURL(bl),a=new Audio(u);a.playbackRate=AW.spd||1;a.defaultPlaybackRate=AW.spd||1;a.addEventListener("playing",()=>{try{a.playbackRate=AW.spd||1}catch(e){}});P.id=id;P.a=a;P.u=u;AW.cur=id;
-   a.onerror=()=>{fin();toast('تعذّر تشغيل التسجيل')};
-   a.onended=()=>{if(AWPL!==P)return;awInc(1,id);if(AWPL!==P)return;const z=AWItemsById(id);if(!z||(P.rnd?(P.rc[id]=(P.rc[id]||0)+1)>=z.n:(awV(z)>=z.n&&!(awRp(awKey(z))!==null&&awRp(awKey(z))<z.n)))){si++;if(si>=ids.length)return fin();setTimeout(start,450/(AW.spd||1));return}
-    setTimeout(()=>{if(AWPL!==P)return;try{a.currentTime=0;a.playbackRate=AW.spd||1;const q=a.play();if(q&&q.catch)q.catch(()=>fin())}catch(e){fin()}},120/(AW.spd||1))};
-   AW.cur=id;awPaint();await a.play()}catch(e){fin();toast('تعذّر تشغيل التسجيل')}};
+  try{let bl;if(P.nb&&P.nb.id===id){bl=P.nb.bl;P.nb=null}else{const r=await awRecPlay(id);if(AWPL!==P)return;bl=awRecBlob(r)}if(AWPL!==P)return;
+   if(!bl&&AWSG==='d'&&!AWDEFR[id]){if(ids.length<2){toast('لا يوجد تسجيل افتراضي لهذا الذكر',3500);return fin()}si++;return si<ids.length?start():fin()}
+   if(!bl){awRecDel(id);if(AW.rec[id]){delete AW.rec[id];awPaint()}if(ids.length<2){toast('لا يوجد تسجيل لهذا الذكر، سجّله من زر 🎙️ في بطاقته',4000);return fin()}si++;return si<ids.length?start():fin()}
+   const old=P.cu;P.cu=URL.createObjectURL(bl);P.u=P.cu;P.id=id;AW.cur=id;awMsSet(P,id);awPaint();clip();try{old&&URL.revokeObjectURL(old)}catch(e){}}catch(e){fin();toast('تعذّر تشغيل التسجيل')}};
  start()}
-function awPlayStop(){if(AWPL){const p=AWPL;AWPL=null;try{p.a.pause()}catch(e){}try{URL.revokeObjectURL(p.u)}catch(e){}awPaint()}}
+function awPlayStop(){if(AWPL){const p=AWPL;AWPL=null;try{p.a.onended=null;p.a.pause()}catch(e){}try{p.u&&URL.revokeObjectURL(p.u)}catch(e){}try{p.cu&&p.cu!==p.u&&URL.revokeObjectURL(p.cu)}catch(e){}if(p.ms)awMsClear();awPaint()}}
 async function awPlay(){const x=awCur();if(!x)return;if(AWPL){const same=AWPL.id===x.id;awPlayStop();if(same)return}
  try{const r=await awRecPlay(x.id),bl=awRecBlob(r);if(!bl)return toast(AWSG==='d'&&!AWDEFR[x.id]?'لا يوجد تسجيل افتراضي لهذا الذكر':'لا يوجد تسجيل لهذا الذكر');const u=URL.createObjectURL(bl),a=new Audio(u);AWPL={id:x.id,a,u};a.onended=()=>awPlayStop();a.onerror=()=>{awPlayStop();toast('تعذّر تشغيل التسجيل')};await a.play();awPaint()}
  catch(e){awPlayStop();toast('تعذّر تشغيل التسجيل')}}
@@ -484,7 +498,7 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if($('aw').cl
 let AWPR=null;
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){if(AWR){AWPR=AWR.k;awTStop()}awRecStop()}
- else if($('aw').classList.contains('show')){awWake(1);
+ else if($('aw').classList.contains('show')){awWake(1);if(AWPL&&AWPL.a&&AWPL.a.paused&&!AWPL.hold&&AWPL.all){try{const q=AWPL.a.play();if(q&&q.catch)q.catch(()=>{})}catch(e){}}
   if(AWPR){const x=awCur();if(x&&awKey(x)===AWPR&&awV(x)<x.n)awTStart(x);AWPR=null;awPaint()}}
  else AWPR=null});
 window.addEventListener('error',e=>{(window.__errs=window.__errs||[]).push(e.message+' @'+e.lineno)});
