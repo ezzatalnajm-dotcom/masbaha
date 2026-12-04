@@ -463,7 +463,7 @@ Object.assign(ACT,{awinfo(){msSheet()},msn(){msSheet()},gdopen(){gdSheet(0)},gdg
  async testn(){if(!(await msEnable()))return;msNotify('الإشعارات تعمل','ستصلك تنبيهات الأذكار هنا','ms-test')},
  async msinstall(){const p=window.__ip;if(!p)return;p.prompt();try{await p.userChoice}catch(e){}window.__ip=null}});
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__ip=e});
-if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||window.__rl)return;window.__rl=1;setTimeout(()=>location.reload(),400)});navigator.serviceWorker.register('sw.js').then(r=>r.update&&r.update()).catch(()=>{})}
 setInterval(msCheck,30000);setTimeout(msCheck,3000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)msSoon(500)});
 setTimeout(msSync,5000);setInterval(()=>{if(MS.on)msSoon(500)},30*60000);
