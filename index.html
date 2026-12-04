@@ -220,7 +220,7 @@ body.dark .awrmr .awrr{color:#f0c27a;border-color:#f0c27a}
 body.dark .awrmr .awrp{color:#8fe0b0;border-color:#8fe0b0}
 body.dark .awrmr .awrs{color:#8fc4e8;border-color:#8fc4e8}
 body.dark .awrmr .awrd{color:#aaa;border-color:#777}
-</style><meta name="msbuild" content="ms40"></head><body>
+</style><meta name="msbuild" content="ms41"></head><body>
 <div id="toast" class="toast"></div>
 <div id="aw" class="aw"><div class="awt"><button data-act="awinfo" title="دليل الإشعارات">🔔<small>إشعارات</small></button><button data-act="mstheme" id="mstb" title="وضع الليل">🌙<small>ليل</small></button><button data-act="msshare" title="شارك التطبيق">📤<small>مشاركة</small></button><button data-act="msinst2" title="ثبّت التطبيق">📲<small>تثبيت</small></button><b>📿 مسبحة</b></div><div class="awmodes top" id="awmodes"><button class="b l" data-act="awlrst" data-m="d">اختيار افتراضي</button><button class="b l" data-act="awlall" data-v="1" data-m="a">✓ تحديد الكل</button><button class="b l" data-act="awlall" data-v="0" data-m="c">✋ تحديد خاص</button></div><div class="awm" id="awb"></div><div class="awm" id="awli" style="padding-top:0"></div><div id="awrm" class="awrmo"><div class="awrmbox"><div class="awrmh"><b>⚙️ إدارة التسجيلات</b><button data-act="awrmc" aria-label="إغلاق">✕</button></div><div id="awrmls"></div></div></div><div class="mslink"><a data-act="mscontact">✉️ تواصل معنا</a></div></div>
 <div id="sheet" class="sheet"><div class="in"><button class="x" data-act="close">✕</button><div id="sb"></div></div></div>
@@ -369,7 +369,7 @@ function awRecLoad(){awRecKeys().then(async k=>{k=k||[];for(const o of Object.ke
 var AWRB=0;
 async function awRecStart(){const x=awCur();if(!x||AWREC||AWRB)return;awPlayStop();
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder)return toast('المتصفح لا يدعم تسجيل الصوت');
- AWRB=1;const wt=setTimeout(()=>toast('اسمح باستخدام الميكروفون من النافذة ثم اضغط تسجيل',5000),700);
+ if(!AW.rec[x.id])awRecDel(x.id);AWRB=1;const wt=setTimeout(()=>toast('اسمح باستخدام الميكروفون من النافذة ثم اضغط تسجيل',5000),700);
  try{const st=await navigator.mediaDevices.getUserMedia({audio:true});clearTimeout(wt);
   const mt=['audio/webm;codecs=opus','audio/mp4','audio/webm','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'',ch=[],id=x.id;
   let mr;try{mr=new MediaRecorder(st,mt?{mimeType:mt}:{})}catch(e){mr=new MediaRecorder(st)}
@@ -377,7 +377,7 @@ async function awRecStart(){const x=awCur();if(!x||AWREC||AWRB)return;awPlayStop
   mr.onerror=()=>{toast('تعذّر التسجيل، حاول مرة أخرى')};
   mr.onstop=async()=>{st.getTracks().forEach(t=>t.stop());const ms=Date.now()-(AWREC?AWREC.t0:Date.now());AWREC=null;AWRB=0;
    const blob=new Blob(ch,{type:mr.mimeType||mt||'audio/webm'});
-   if(blob.size>0&&ms>500){try{const buf=await blob.arrayBuffer();await awRecPut(id,{buf,ty:blob.type||mt||'audio/webm',ms,at:Date.now()});AW.rec[id]=1;toast('✅ تم حفظ تسجيلك')}catch(e){toast('تعذّر حفظ التسجيل على الجهاز')}}else toast(blob.size?'التسجيل قصير جدًا':'لم يلتقط الميكروفون صوتًا، حاول مرة أخرى');
+   if(blob.size>0&&ms>500){try{const buf=await blob.arrayBuffer();await awRecPut(id,{buf,ty:blob.type||mt||'audio/webm',ms,at:Date.now()});const chk=awRecBlob(await awRecGet(id));if(!chk)throw 0;AW.rec[id]=1;toast('✅ تم حفظ تسجيلك')}catch(e){toast('تعذّر حفظ التسجيل على الجهاز')}}else toast(blob.size?'التسجيل قصير جدًا':'لم يلتقط الميكروفون صوتًا، حاول مرة أخرى');
    awPaint()};
   AWREC={id,mr,t0:Date.now()};mr.start(250);awPaint()}
  catch(e){clearTimeout(wt);AWREC=null;AWRB=0;const n=e&&e.name;toast(n==='NotAllowedError'||n==='SecurityError'?'الميكروفون محظور — اسمح به من إعدادات المتصفح للموقع':n==='NotFoundError'?'لا يوجد ميكروفون في الجهاز':n==='NotReadableError'?'الميكروفون مستخدم من تطبيق آخر، أغلقه وحاول':'تعذّر التسجيل ('+(n||'خطأ')+')',5000);awPaint()}}
@@ -387,13 +387,13 @@ var AWHL=null;async function awAll(){const L=awItems().filter(awDue);let miss=nu
 function AWItemsById(id){return awItems().find(q=>q.id===id)}
 async function awRun(ids,all){if(!ids.length||!ids[0])return;if(AWPL)awPlayStop();awDay();const P={id:null,a:null,u:null,loop:1,all:all?1:0};let si=0;AWPL=P;
  const fin=()=>{if(AWPL===P)awPlayStop()};
- const start=async()=>{if(AWPL!==P)return;const id=ids[si],y=AWItemsById(id);if(!y||awV(y)>=y.n){si++;return si<ids.length?start():fin()}
+ const start=async()=>{if(AWPL!==P)return;const id=ids[si],y=AWItemsById(id);if(!y||(all&&awV(y)>=y.n)){si++;return si<ids.length?start():fin()}
   try{const r=await awRecGet(id);if(AWPL!==P)return;const bl=awRecBlob(r);if(!bl){awRecDel(id);if(AW.rec[id]){delete AW.rec[id];awPaint()}if(ids.length<2){toast('لا يوجد تسجيل لهذا الذكر، سجّله من زر 🎙️ في بطاقته',4000);return fin()}si++;return si<ids.length?start():fin()}
    try{P.a&&P.a.pause()}catch(e){}try{P.u&&URL.revokeObjectURL(P.u)}catch(e){}
    const u=URL.createObjectURL(bl),a=new Audio(u);a.playbackRate=AW.spd||1;a.defaultPlaybackRate=AW.spd||1;a.addEventListener("playing",()=>{try{a.playbackRate=AW.spd||1}catch(e){}});P.id=id;P.a=a;P.u=u;AW.cur=id;
    a.onerror=()=>{fin();toast('تعذّر تشغيل التسجيل')};
-   a.onended=()=>{if(AWPL!==P)return;awInc(1,id);if(AWPL!==P)return;const z=AWItemsById(id);if(!z||awV(z)>=z.n){si++;if(si>=ids.length)return fin();setTimeout(start,950/(AW.spd||1));return}
-    setTimeout(()=>{if(AWPL!==P)return;try{a.currentTime=0;a.playbackRate=AW.spd||1;const q=a.play();if(q&&q.catch)q.catch(()=>fin())}catch(e){fin()}},250/(AW.spd||1))};
+   a.onended=()=>{if(AWPL!==P)return;awInc(1,id);if(AWPL!==P)return;const z=AWItemsById(id);if(!z||awV(z)>=z.n){si++;if(si>=ids.length)return fin();setTimeout(start,450/(AW.spd||1));return}
+    setTimeout(()=>{if(AWPL!==P)return;try{a.currentTime=0;a.playbackRate=AW.spd||1;const q=a.play();if(q&&q.catch)q.catch(()=>fin())}catch(e){fin()}},120/(AW.spd||1))};
    AW.cur=id;awPaint();await a.play()}catch(e){fin();toast('تعذّر تشغيل التسجيل')}};
  start()}
 function awPlayStop(){if(AWPL){const p=AWPL;AWPL=null;try{p.a.pause()}catch(e){}try{URL.revokeObjectURL(p.u)}catch(e){}awPaint()}}
@@ -582,4 +582,4 @@ function mv(ev){if(!armed){if(Math.abs(ev.clientY-y0)>10){dead=true;clean()}retu
 function cn(){clean()}
 function up(){var was=armed&&!dead;var f=function(ev){ev.stopPropagation();ev.preventDefault()};document.addEventListener('click',f,true);setTimeout(function(){document.removeEventListener('click',f,true)},400);clean();if(was&&to!==from){var ids=rows.map(function(r){return r.dataset.id}),m=ids.splice(from,1)[0];ids.splice(to,0,m);var full=awItems().map(function(x){return x.id});if(full.length===ids.length){AW.ord[AW.mode]=ids;awSave();awPaint()}}}
 h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',cn)},true)})();</script>
-<script>(function(){try{var CUR='ms40';function chk(){if(!/^https?:/.test(location.protocol)||!navigator.onLine)return;fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=t.match(/name="msbuild" content="([^"]+)"/);if(!m||m[1]===CUR)return;var k='ms_rl_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(function(g){try{g&&g.update()}catch(e){}});setTimeout(function(){location.reload()},300)}).catch(function(){})}window.addEventListener('load',function(){setTimeout(chk,1500)});document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')chk()})}catch(e){}})();</script></body></html>
+<script>(function(){try{var CUR='ms41';function chk(){if(!/^https?:/.test(location.protocol)||!navigator.onLine)return;fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=t.match(/name="msbuild" content="([^"]+)"/);if(!m||m[1]===CUR)return;var k='ms_rl_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(function(g){try{g&&g.update()}catch(e){}});setTimeout(function(){location.reload()},300)}).catch(function(){})}window.addEventListener('load',function(){setTimeout(chk,1500)});document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')chk()})}catch(e){}})();</script></body></html>
