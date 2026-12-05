@@ -435,7 +435,7 @@ function awPaint0(){const el=$('awb');if(!el)return;awDay();const L=awItems(),LD
  const seg=(a,b)=>`<div class="seg2">${b.map(o=>`<button class="${a===o[0]?'on':''}" data-act="${o[2]}" data-v="${o[0]}">${o[1]}</button>`).join('')}</div>`;
  el.innerHTML=`<div class="awsg">${seg(AW.mode,[['a','👨 كبار','awmode'],['k','🧒 صغار','awmode']])}${seg(AW.per,[['m','🌅 صباح','awper'],['e','🌙 مساء','awper']])}</div>
 <div class="awtop"><div class="awtot"><small><i id="awdot" class="dot"></i>⏱ المدة الإجمالية</small><b id="awtt" class="dig">00:00</b></div>
-<div class="awtg"><span class="ic"><button class="awtb big${AW.sn||AW.vib?' on':''}" data-act="awsn" aria-pressed="${AW.sn||AW.vib?'true':'false'}" title="تنبيه الانتقال: ${AW.sn?'بصوت':AW.vib?'اهتزاز':'صامت'}" aria-label="تنبيه الانتقال بين الأذكار: ${AW.sn?'بصوت':AW.vib?'اهتزاز':'صامت'}">${AW.sn?'🎵':AW.vib?'📳':'🔇'}</button><small>تنبيه الانتقال</small></span></div></div>
+<div class="awtg"><span class="ic"><button class="awtb big${AW.sn||AW.vib?' on':''}${!AW.sn&&!AW.vib?' mut':''}" data-act="awsn" aria-pressed="${AW.sn||AW.vib?'true':'false'}" title="تنبيه الانتقال: ${AW.sn?'بصوت':AW.vib?'اهتزاز':'صامت'}" aria-label="تنبيه الانتقال بين الأذكار: ${AW.sn?'بصوت':AW.vib?'اهتزاز':'صامت'}">${AW.sn?'🎵':AW.vib?'📳':'🎵'}</button><small>تنبيه الانتقال</small></span></div></div>
 <div class="meta" style="text-align:center">${AR(dn)} من ${AR(LD.length)} أوراد مكتملة ${AW.per==='m'?'هذا الصباح':'هذا المساء'}</div>
 ${all?`<div class="awok">🎉 أتممت أوراد ${AW.per==='m'?'الصباح':'المساء'} — تقبّل الله منك</div>`:''}
 
@@ -677,14 +677,15 @@ ACT.awcont=function(){var x=awCur();if(!cinfo(x))return;if(cplaying(x)){awPlaySt
  a.onerror=function(){if(AWPL===P){awPlayStop();toast('تعذّر تشغيل الصوت')}};
  var pr=a.play();if(pr&&pr.catch)pr.catch(function(){if(AWPL===P){awPlayStop();toast('تعذّر تشغيل الصوت')}});awPaint()};
 cbtn()})();</script>
+<style>.awtb.mut{position:relative}.awtb.mut::after{content:'';position:absolute;left:50%;top:50%;width:3px;height:86%;background:#e53935;border-radius:2px;transform:translate(-50%,-50%) rotate(45deg);pointer-events:none}.awtb.mut{opacity:.85}</style>
 <script>/* إعادة كل دورة الأذكار: عند انتهاء آخر ذكر يبدأ عدّ جديد من الصفر لكل الأذكار من أول ذكر، وسجل اليوم محفوظ */
 (function(){var K='aw_loopall';var on=function(){try{return localStorage.getItem(K)==='1'}catch(e){return false}};
 var due=function(){return awItems().filter(awDue)};
 var pend=function(o){var r=awRp(awKey(o));return awV(o)<o.n||(r!==null&&r<o.n)};
 var shown=function(){try{return document.getElementById('aw').classList.contains('show')}catch(e){return true}};
 function lpbtn(){try{var g=document.querySelector('#aw .awtg');['awlpb','awpab'].forEach(function(i){var o=document.getElementById(i);if(o)o.parentNode.remove()});if(!g)return;var s=on(),h='';
- h+='<span class="ic"><button id="awlpb" class="awtb big'+(s?' on':'')+'" data-act="awlp" aria-pressed="'+(s?'true':'false')+'" title="إعادة كل الدورة من أول ذكر ('+(s?'تعمل':'متوقفة')+')" aria-label="بدء الدورة: إعادة كل الأذكار من أول ذكر ('+(s?'تعمل':'متوقفة')+')">🔁</button><small style="white-space:nowrap">بدء الدورة</small></span>';
- if(ACT.awgoall){var p=!!(AWPL&&AWPL.all);h+='<span class="ic"><button id="awpab" class="awtb big'+(p?' on':'')+'" data-act="'+(p?'awstop':'awgoall')+'" aria-label="'+(p?'إيقاف تشغيل الأذكار بالصوت':'تشغيل الأذكار بالصوت')+'" title="'+(p?'إيقاف تشغيل الأذكار بالصوت':'تشغيل الأذكار بالصوت')+'">'+(p?'⏹':'▶▶')+'</button><small>&nbsp;</small></span>'}
+ h+='<span class="ic"><button id="awlpb" class="awtb big'+(s?' on':'')+'" data-act="awlp" aria-pressed="'+(s?'true':'false')+'" title="إعادة كل الدورة من أول ذكر ('+(s?'تعمل':'متوقفة')+')" aria-label="بدء الدورة: إعادة كل الأذكار من أول ذكر ('+(s?'تعمل':'متوقفة')+')">🔁</button><small style="white-space:nowrap">الدورة</small></span>';
+ if(ACT.awgoall){var p=!!(AWPL&&AWPL.all);h+='<span class="ic"><button id="awpab" class="awtb big'+(p?' on':'')+'" data-act="'+(p?'awstop':'awgoall')+'" aria-label="'+(p?'إيقاف تشغيل الأذكار بالصوت':'تشغيل الأذكار بالصوت')+'" title="'+(p?'إيقاف تشغيل الأذكار بالصوت':'تشغيل الأذكار بالصوت')+'">'+(p?'⏹':'▶▶')+'</button><small>صوت</small></span>'}
  g.insertAdjacentHTML('beforeend',h)}catch(e){}}
 var q=awPaint;awPaint=function(){q.apply(this,arguments);lpbtn()};
 ACT.awlp=function(){try{localStorage.setItem(K,on()?'0':'1')}catch(e){}awPaint();toast(on()?'🔁 عند انتهاء كل الأذكار تبدأ دورة جديدة من أول ذكر':'تم إيقاف إعادة الدورة',2600)};
