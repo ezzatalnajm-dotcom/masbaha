@@ -658,4 +658,5 @@ Object.assign(ACT,{
 /* نقر مزدوج على بطاقة الذكر يصعد بالمستخدم إلى دائرة العدّ */
 (function(){let lt=0,lid=null;document.addEventListener('click',function(e){const r=e.target.closest&&e.target.closest('.awr[data-act="awsel"][data-id]');if(!r||e.target.closest('button,a,input,.awdrag'))return;const id=r.getAttribute('data-id'),t=Date.now();if(id===lid&&t-lt<450){lt=0;lid=null;setTimeout(function(){const b=document.getElementById('awb');if(b){b.style.scrollMarginTop='84px';b.scrollIntoView({behavior:'smooth',block:'start'})}},80)}else{lt=t;lid=id}},true)})();
 </script>
-</body></html>
+<style id=pen>.awr .awbt>button[data-act=awedit]{order:-1!important}
+</style></body></html>
